@@ -18,7 +18,7 @@ param sslCertificateData string
 @secure()
 param sslCertificatePassword string
 
-var appGatewayName = '${projectName}-appgw'
+var appGatewayName = '${projectName}-appgw-remco'
 var publicIpName = '${projectName}-appgw-pip'
 
 // ──────────────────────────────────────────────
@@ -33,7 +33,7 @@ resource publicIp 'Microsoft.Network/publicIPAddresses@2024-01-01' = {
   properties: {
     publicIPAllocationMethod: 'Static'
     dnsSettings: {
-      domainNameLabel: '${projectName}-appgw'
+      domainNameLabel: '${projectName}-appgw-remco'
     }
   }
 }

@@ -58,49 +58,13 @@ Console.WriteLine($"  Transport : {transport}");
 Console.WriteLine($"  Count     : {count}");
 Console.WriteLine();
 
-// ── Ignore self-signed certificate errors (demo only) ─────────────────────
-// The Application Gateway uses a self-signed TLS certificate. Bypass
-// certificate validation so the SDK does not reject the connection.
-// Do NOT do this in production — use a trusted CA certificate instead.
-#pragma warning disable CA5359, SYSLIB0014
-// ServicePointManager.ServerCertificateValidationCallback = (_, _, _, _) => true;
-#pragma warning restore CA5359, SYSLIB0014
-
 // ── Build ServiceBusClient options ─────────────────────────────────────────
-
 var options = new ServiceBusClientOptions();
-// options.CertificateValidationCallback = (_, _, _, _) => true; // For Azure.Messaging.ServiceBus v7.11.0+ which added its own TLS validation callback
 if (transport == "websocket")
 {
     // Route AMQP-over-WebSockets through the Application Gateway (HTTPS/443)
     options.TransportType = ServiceBusTransportType.AmqpWebSockets;
     options.CustomEndpointAddress = new Uri($"https://{gateway}");
-    // options.CertificateValidationCallback = (_, _, _, _) => {
-    //     Console.WriteLine("Bypassing TLS certificate validation for demo purposes. Do NOT do this in production.");
-    //     return true;
-    //  };
-    // For Azure.Messaging.ServiceBus v7.11.0+ which added its own TLS validation callback
-    // options.WebSocketOptions = new ServiceBusWebSocketOptions
-    // {
-    //     ConnectAsync = async (uri, cancellationToken) =>
-    //     {
-    //         var ws = new System.Net.WebSockets.ClientWebSocket();
-    //         ws.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true;
-    //         await ws.ConnectAsync(uri, cancellationToken);
-    //         return ws;
-    //     }
-    // };
-    //     var handler = new SocketsHttpHandler
-    // {
-    //     SslOptions = new System.Net.Security.SslClientAuthenticationOptions
-    //     {
-    //         RemoteCertificateValidationCallback = (_, _, _, _) => true
-    //     }
-    // };
-    // options.WebProxy = null; // ensure no proxy interferes
-    
-    // // Inject the custom handler via the connection's underlying HTTP pipeline
-    // Environment.SetEnvironmentVariable("DOTNET_SYSTEM_NET_HTTP_SOCKETSHTTPHANDLER_HTTP2SUPPORT", "true");
 }
 else
 {
@@ -110,7 +74,6 @@ else
 }
 
 // ── Create client, sender, and send messages ───────────────────────────────
-
 await using var client = new ServiceBusClient(ns, new DefaultAzureCredential(), options);
 await using var sender = client.CreateSender(queue);
 

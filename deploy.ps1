@@ -41,13 +41,15 @@ if ($Destroy) {
     # Clean up the self-signed certificate files
     $pfxFile = "$PSScriptRoot\appgw-cert.pfx"
     if (Test-Path $pfxFile) {
-        # Remove certificate from the Root store before deleting the file
+        # Remove certificate from the certificate stores before deleting the file
         $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfxFile, "DemoP@ss123!")
-        $store = New-Object System.Security.Cryptography.X509Certificates.X509Store("Root", "CurrentUser")
-        $store.Open("ReadWrite")
-        $store.Remove($cert)
-        $store.Close()
-        Write-Host "✅ Certificate removed from Root store." -ForegroundColor Green
+        foreach ($storeName in @("My", "Root")) {
+            $store = New-Object System.Security.Cryptography.X509Certificates.X509Store($storeName, "CurrentUser")
+            $store.Open("ReadWrite")
+            $store.Remove($cert)
+            $store.Close()
+        }
+        Write-Host "✅ Certificate removed from Personal and Root stores." -ForegroundColor Green
 
         Remove-Item $pfxFile -Force
         Write-Host "✅ Certificate file '$pfxFile' deleted." -ForegroundColor Green
@@ -92,7 +94,7 @@ Write-Host "  ✅ Logged in to subscription: $subscriptionName"
 Write-Host "`n🔐 Generating self-signed certificate..." -ForegroundColor Cyan
 $certPassword = "DemoP@ss123!"
 $certResult = & "$PSScriptRoot\infra\scripts\generate-cert.ps1" `
-    -DnsName "$ProjectName-appgw.$Location.cloudapp.azure.com" `
+    -DnsName "$ProjectName-appgw-remco.$Location.cloudapp.azure.com" `
     -OutputPath "$PSScriptRoot\appgw-cert.pfx" `
     -CertPassword $certPassword
 
@@ -162,10 +164,13 @@ Write-Host "⚠️  Remember: Service Bus Premium costs ~`$668/month!" -Foregrou
 
 # Clean up PFX file
 #Remove-Item $pfxPath -ErrorAction SilentlyContinue
-$cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2(".\appgw-cert.pfx", "DemoP@ss123!")
-$store = New-Object System.Security.Cryptography.X509Certificates.X509Store("Root", "CurrentUser")
-$store.Open("ReadWrite")
-$store.Add($cert)
-$store.Close()
+$cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfxPath, $certPassword)
+foreach ($storeName in @("My", "Root")) {
+    $store = New-Object System.Security.Cryptography.X509Certificates.X509Store($storeName, "CurrentUser")
+    $store.Open("ReadWrite")
+    $store.Add($cert)
+    $store.Close()
+}
 Write-Host ""
+Write-Host "Certificate imported into CurrentUser\Personal and CurrentUser\Trusted Root Certification Authorities." -ForegroundColor Green
 #Write-Host "Certificate file cleaned up." -ForegroundColor DarkGray
