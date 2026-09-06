@@ -49,6 +49,96 @@ dotnet run -- --gateway <appgw-fqdn> --namespace <sb-fqdn> --transport amqp
 .\deploy.ps1 -Destroy
 ```
 
+## External Tenant Workload Federation
+
+The repository also includes cloned producer and consumer apps for workloads that live in a separate Microsoft Entra tenant. These apps still send Service Bus traffic through the Application Gateway, but authenticate with external-tenant workload identity federation.
+
+The setup uses two external app registrations:
+
+| App | Service Bus role | Scope |
+|-----|------------------|-------|
+| ExternalProducer | Azure Service Bus Data Sender | Service Bus namespace |
+| ExternalConsumer | Azure Service Bus Data Receiver | Service Bus namespace |
+
+### Tenant and Identity Model
+
+- **Resource tenant**: The tenant that owns the Azure subscription, Application Gateway, and Service Bus namespace.
+- **External tenant**: The tenant that owns the external workload app registrations.
+- **Federated issuer and subject**: The OIDC token issuer and subject for the workload runtime. Microsoft Entra ID exchanges that token for an access token using the configured federated identity credential.
+- **Authorization**: The resource tenant contains service principals for the external apps and grants Service Bus RBAC to those service principal object IDs.
+
+### Prerequisites
+
+- The base infrastructure has been deployed with `.\deploy.ps1`.
+- Azure CLI is logged in and can access both tenants.
+- External tenant permissions to create app registrations and federated credentials, such as Application Administrator or Cloud Application Administrator.
+- Resource tenant/subscription permissions to create service principals if missing and assign RBAC roles, such as User Access Administrator or Owner.
+- The workload runtime can provide an OIDC token file compatible with Entra workload identity federation.
+
+### Setup Script
+
+Run the setup script with the external tenant ID, resource tenant/subscription, Service Bus namespace resource ID, and the workload issuer/subject values:
+
+```powershell
+.\infra\scripts\setup-external-workload-federation.ps1 `
+  -ExternalTenantId <external-tenant-id> `
+  -ResourceTenantId <resource-tenant-id> `
+  -SubscriptionId <subscription-id> `
+  -ServiceBusNamespaceId <service-bus-namespace-resource-id> `
+  -Issuer <oidc-issuer-url> `
+  -ProducerSubject <producer-subject> `
+  -ConsumerSubject <consumer-subject>
+```
+
+By default, the federated credential audience is `api://AzureADTokenExchange`. Use `-WhatIf` to preview create/assign operations where the script can model them.
+
+The script outputs the producer and consumer client IDs used by the cloned apps.
+
+### Run the External Apps
+
+Native AMQP through the L4 Application Gateway listener:
+
+```powershell
+dotnet run --project src\ExternalProducer -- `
+  --gateway <appgw-fqdn> `
+  --namespace <sb-fqdn> `
+  --tenant-id <external-tenant-id> `
+  --client-id <producer-client-id> `
+  --federated-token-file <producer-token-file> `
+  --transport amqp `
+  --count 5
+
+dotnet run --project src\ExternalConsumer -- `
+  --gateway <appgw-fqdn> `
+  --namespace <sb-fqdn> `
+  --tenant-id <external-tenant-id> `
+  --client-id <consumer-client-id> `
+  --federated-token-file <consumer-token-file> `
+  --transport amqp
+```
+
+Use `--transport websocket` for AMQP-over-WebSockets through the L7 HTTPS listener.
+
+The external apps use `DefaultAzureCredential` configured with the selected tenant and client ID. When running under workload federation, the same values can also come from `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_FEDERATED_TOKEN_FILE`.
+
+For a portal-first setup path, see [docs/manual-entra-workload-federation.md](docs/manual-entra-workload-federation.md).
+
+### Smoke Test Helper
+
+After setup, run a bounded local smoke test:
+
+```powershell
+.\infra\scripts\test-external-workload-federation.ps1 `
+  -Gateway <appgw-fqdn> `
+  -Namespace <sb-fqdn> `
+  -TenantId <external-tenant-id> `
+  -ProducerClientId <producer-client-id> `
+  -ConsumerClientId <consumer-client-id> `
+  -ProducerFederatedTokenFile <producer-token-file> `
+  -ConsumerFederatedTokenFile <consumer-token-file> `
+  -Transport amqp
+```
+
 ## How It Works
 
 ### Dual-Protocol App Gateway
@@ -93,7 +183,9 @@ Both the Producer and Consumer bypass TLS certificate validation via `ServicePoi
 │       └── identity.bicep      # Managed Identity + RBAC
 ├── src/
 │   ├── Producer/               # Sends messages via App Gateway
-│   └── Consumer/               # Receives messages via App Gateway
+│   ├── Consumer/               # Receives messages via App Gateway
+│   ├── ExternalProducer/       # External-tenant workload federation producer
+│   └── ExternalConsumer/       # External-tenant workload federation consumer
 ├── deploy.ps1                  # One-click deploy & destroy
 └── README.md
 ```

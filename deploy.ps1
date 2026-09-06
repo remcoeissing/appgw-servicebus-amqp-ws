@@ -130,6 +130,7 @@ $outputs = $deployment.properties.outputs
 $appGwIp = $outputs.appGatewayPublicIp.value
 $appGwFqdn = $outputs.appGatewayFqdn.value
 $sbNamespace = $outputs.serviceBusFqdn.value
+$sbNamespaceId = $outputs.serviceBusNamespaceId.value
 $queueName = $outputs.queueName.value
 $identityClientId = $outputs.managedIdentityClientId.value
 
@@ -142,6 +143,7 @@ Write-Host ""
 Write-Host "Application Gateway IP:    $appGwIp"
 Write-Host "Application Gateway FQDN:  $appGwFqdn"
 Write-Host "Service Bus Namespace:     $sbNamespace"
+Write-Host "Service Bus Resource ID:   $sbNamespaceId"
 Write-Host "Queue Name:                $queueName"
 Write-Host "Managed Identity Client:   $identityClientId"
 Write-Host ""

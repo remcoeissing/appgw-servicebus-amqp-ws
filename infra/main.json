@@ -4,8 +4,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.41.2.15936",
-      "templateHash": "10046804878316878207"
+      "version": "0.44.1.10279",
+      "templateHash": "11650176249140596689"
     }
   },
   "parameters": {
@@ -66,8 +66,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "7082944014871769371"
+              "version": "0.44.1.10279",
+              "templateHash": "8921449340310235126"
             }
           },
           "parameters": {
@@ -281,8 +281,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "17906655657307774719"
+              "version": "0.44.1.10279",
+              "templateHash": "16195896595533382240"
             }
           },
           "parameters": {
@@ -481,8 +481,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "10074163835823680944"
+              "version": "0.44.1.10279",
+              "templateHash": "7175794627936253420"
             }
           },
           "parameters": {
@@ -612,8 +612,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "11715561280651640794"
+              "version": "0.44.1.10279",
+              "templateHash": "13763817532976176750"
             }
           },
           "parameters": {
@@ -655,7 +655,7 @@
             }
           },
           "variables": {
-            "appGatewayName": "[format('{0}-appgw', parameters('projectName'))]",
+            "appGatewayName": "[format('{0}-appgw-remco', parameters('projectName'))]",
             "publicIpName": "[format('{0}-appgw-pip', parameters('projectName'))]"
           },
           "resources": [
@@ -670,7 +670,7 @@
               "properties": {
                 "publicIPAllocationMethod": "Static",
                 "dnsSettings": {
-                  "domainNameLabel": "[format('{0}-appgw', parameters('projectName'))]"
+                  "domainNameLabel": "[format('{0}-appgw-remco', parameters('projectName'))]"
                 }
               }
             },
@@ -761,10 +761,7 @@
                       "protocol": "Https",
                       "cookieBasedAffinity": "Disabled",
                       "requestTimeout": 30,
-                      "pickHostNameFromBackendAddress": true,
-                      "probe": {
-                        "id": "[resourceId('Microsoft.Network/applicationGateways/probes', variables('appGatewayName'), 'servicebus-health-probe')]"
-                      }
+                      "pickHostNameFromBackendAddress": true
                     }
                   }
                 ],
@@ -846,7 +843,7 @@
                       "port": 5671,
                       "protocol": "Tls",
                       "timeout": 30,
-                      "pickHostNameFromBackendAddress": true
+                      "hostName": "[parameters('serviceBusFqdn')]"
                     }
                   }
                 ],
@@ -929,6 +926,13 @@
         "description": "Service Bus namespace name"
       },
       "value": "[reference(resourceId('Microsoft.Resources/deployments', 'servicebus'), '2025-04-01').outputs.namespaceName.value]"
+    },
+    "serviceBusNamespaceId": {
+      "type": "string",
+      "metadata": {
+        "description": "Service Bus namespace resource ID"
+      },
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'servicebus'), '2025-04-01').outputs.namespaceId.value]"
     },
     "serviceBusFqdn": {
       "type": "string",

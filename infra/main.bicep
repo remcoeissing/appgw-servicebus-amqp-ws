@@ -72,6 +72,9 @@ output appGatewayFqdn string = appgateway.outputs.publicFqdn
 @description('Service Bus namespace name')
 output serviceBusNamespace string = servicebus.outputs.namespaceName
 
+@description('Service Bus namespace resource ID')
+output serviceBusNamespaceId string = servicebus.outputs.namespaceId
+
 @description('Service Bus FQDN')
 output serviceBusFqdn string = servicebus.outputs.namespaceFqdn
 
